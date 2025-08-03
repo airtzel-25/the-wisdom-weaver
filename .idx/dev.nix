@@ -49,7 +49,7 @@
         web = {
           # Example: run "npm run dev" with PORT set to IDX's defined port for previews,
           # and show it in IDX's web preview panel
-          command = ["python3" "-m" "http.server" "$PORT"];
+          command = ["python3" "/home/user/server.py"];
           manager = "web";
           env = {
             # Environment variables to set for your server
