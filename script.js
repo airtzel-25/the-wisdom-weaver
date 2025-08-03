@@ -1,31 +1,16 @@
 // Initialize Firebase (if not already done in index.html)
 // Make sure to replace 'YOUR_FIREBASE_CONFIG' with your actual config
-// const firebaseConfig = { /* YOUR_FIREBASE_CONFIG */ };
-// firebase.initializeApp(firebaseConfig);
-// --- Static Data ---
-// A hardcoded list of classic sayings to ensure the app is always functional
-const sayingsData = [
-    { id: '1', text: "The only true wisdom is in knowing you know nothing.", author: "Socrates", category: "Philosophy" },
-    { id: '2', text: "Be yourself; everyone else is already taken.", author: "Oscar Wilde", category: "Life" },
-    { id: '3', text: "The future belongs to those who believe in the beauty of their dreams.", author: "Eleanor Roosevelt", category: "Inspiration" },
-    { id: '4', text: "You miss 100% of the shots you don't take.", author: "Wayne Gretzky", category: "Motivation" },
-    { id: '5', text: "It is during our darkest moments that we must focus to see the light.", author: "Aristotle", category: "Inspiration" },
-    { id: '6', text: "The journey of a thousand miles begins with a single step.", author: "Lao Tzu", category: "Life" },
-    { id: '7', text: "The only thing necessary for the triumph of evil is for good men to do nothing.", author: "Edmund Burke", category: "Philosophy" },
-    { id: '8', text: "To be yourself in a world that is constantly trying to make you something else is the greatest accomplishment.", author: "Ralph Waldo Emerson", category: "Life" },
-    { id: '9', text: "In three words I can sum up everything I've learned about life: it goes on.", author: "Robert Frost", category: "Life" },
-    { id: '10', text: "The best way to predict the future is to create it.", author: "Peter Drucker", category: "Motivation" },
-    { id: '11', text: "The only thing that is constant is change.", author: "Heraclitus", category: "Philosophy" },
-    { id: '12', text: "Happiness is not something readymade. It comes from your own actions.", author: "Dalai Lama", category: "Happiness" },
-    { id: '13', text: "The best time to plant a tree was 20 years ago. The second best time is now.", author: "Chinese Proverb", category: "Motivation" },
-    { id: '14', text: "A fool thinks himself to be wise, but a wise man knows himself to be a fool.", author: "William Shakespeare", category: "Philosophy" },
-    { id: '15', text: "The secret of getting ahead is getting started.", author: "Mark Twain", category: "Motivation" },
-    { id: '16', text: "I have not failed. I've just found 10,000 ways that won't work.", author: "Thomas A. Edison", category: "Inspiration" },
-    { id: '17', text: "You only live once, but if you do it right, once is enough.", author: "Mae West", category: "Life" },
-    { id: '18', text: "Not all those who wander are lost.", author: "J.R.R. Tolkien", category: "Inspiration" },
-    { id: '19', text: "The unexamined life is not worth living.", author: "Socrates", category: "Philosophy" },
-    { id: '20', text: "Success is not final, failure is not fatal: it is the courage to continue that counts.", author: "Winston Churchill", category: "Motivation" },
-];
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAdsaR1yg-Wr01WnJe7wKXEYNHkwg7bBtk",
+  authDomain: "the-wisdom-weaver.firebaseapp.com",
+  projectId: "the-wisdom-weaver",
+  storageBucket: "the-wisdom-weaver.firebasestorage.app",
+  messagingSenderId: "246066486688",
+  appId: "1:246066486688:web:40e2a691df49b0ea8358c5",
+  measurementId: "G-HP1B06TZZH"
+};
+firebase.initializeApp(firebaseConfig);
 
 // --- DOM Elements ---
 const loginForm = document.getElementById('loginForm');
@@ -40,11 +25,11 @@ const closeSidebarBtn = document.getElementById('close-sidebar-btn');
 const db = firebase.firestore();
 
 // --- Router Logic ---
-const router = () => {
+const router = async () => {
     const path = window.location.hash.slice(1) || '/';
     // Hide sidebar on navigation for mobile
-    sidebar.classList.add('-translate-x-full');
-    sidebar.classList.remove('translate-x-0');
+    sidebar.classList.add('-translate-x-full'); // Ensure sidebar is hidden on initial load and navigation
+    sidebar.classList.remove('translate-x-0'); //
 
     if (path === '/') {
         renderHomeView();
@@ -58,7 +43,7 @@ const router = () => {
 // Handle Firebase Auth state changes
 firebase.auth().onAuthStateChanged(async (user) => {
     if (user) {
-        await updateLoginStatus(user);
+ await updateLoginStatus(user);
     }
 };
 
@@ -139,10 +124,27 @@ window.copyToClipboard = (text) => {
     showToast('Copied to clipboard!', 'success');
 };
 
+// --- Firebase Data Functions ---
+
+async function fetchSayingsFromFirestore() {
+    try {
+        const snapshot = await db.collection('sayings').get();
+        const sayings = snapshot.docs.map(doc => ({
+            id: doc.id,
+            ...doc.data()
+        }));
+ return sayings;
+    } catch (error) {
+        console.error('Error fetching sayings:', error);
+        showToast('Error fetching sayings.', 'error');
+ return []; // Return empty array on error
+    }
+}
+
 // Update login status display
 const updateLoginStatus = async (user) => {
     if (user) {
-        // User is signed in, fetch their username from Firestore
+ // User is signed in, fetch their username from Firestore
         const userDoc = await db.collection('users').doc(user.uid).get();
         const username = userDoc.exists ? userDoc.data().username : user.email; // Use email if username not found
 
@@ -220,12 +222,13 @@ const handleLogout = async () => {
 
 // --- Page Render Functions ---
 
-const renderHomeView = () => {
+const renderHomeView = async () => {
     document.getElementById('current-year').textContent = new Date().getFullYear();
+    const sayingsData = await fetchSayingsFromFirestore(); // Fetch data
     const dailySpark = sayingsData[Math.floor(Math.random() * sayingsData.length)];
 
     contentWrapper.innerHTML = `
-        <div class="p-4 space-y-8">
+ <div class="p-4 space-y-8">
             <section>
                 <h2 class="text-3xl font-bold mb-4">Daily Spark</h2>
                 <div class="bg-blue-600 text-white p-8 rounded-2xl shadow-xl flex flex-col space-y-4">
