@@ -1,3 +1,7 @@
+// Initialize Firebase (if not already done in index.html)
+// Make sure to replace 'YOUR_FIREBASE_CONFIG' with your actual config
+// const firebaseConfig = { /* YOUR_FIREBASE_CONFIG */ };
+// firebase.initializeApp(firebaseConfig);
 // --- Static Data ---
 // A hardcoded list of classic sayings to ensure the app is always functional
 const sayingsData = [
@@ -24,10 +28,16 @@ const sayingsData = [
 ];
 
 // --- DOM Elements ---
+const loginForm = document.getElementById('loginForm');
+const signupForm = document.getElementById('signupForm');
+const loginStatusElement = document.getElementById('login-status');
 const contentWrapper = document.getElementById('content-wrapper');
 const sidebar = document.getElementById('sidebar');
 const hamburgerBtn = document.getElementById('hamburger-menu-btn');
 const closeSidebarBtn = document.getElementById('close-sidebar-btn');
+
+// --- Firebase References ---
+const db = firebase.firestore();
 
 // --- Router Logic ---
 const router = () => {
@@ -42,6 +52,13 @@ const router = () => {
         renderBrowseView();
     } else {
         render404View();
+    }
+};
+
+// Handle Firebase Auth state changes
+firebase.auth().onAuthStateChanged(async (user) => {
+    if (user) {
+        await updateLoginStatus(user);
     }
 };
 
@@ -120,6 +137,85 @@ window.copyToClipboard = (text) => {
     document.execCommand('copy');
     document.body.removeChild(el);
     showToast('Copied to clipboard!', 'success');
+};
+
+// Update login status display
+const updateLoginStatus = async (user) => {
+    if (user) {
+        // User is signed in, fetch their username from Firestore
+        const userDoc = await db.collection('users').doc(user.uid).get();
+        const username = userDoc.exists ? userDoc.data().username : user.email; // Use email if username not found
+
+        loginStatusElement.innerHTML = `
+            <span class="text-gray-700">Welcome, ${username}!</span>
+            <button id="logout-button" class="ml-4 px-3 py-1 bg-red-500 text-white text-sm rounded-md hover:bg-red-600 transition-colors">Logout</button>
+        `;
+        document.getElementById('logout-button').addEventListener('click', handleLogout);
+        // Hide login/signup forms
+        if (loginForm) loginForm.style.display = 'none';
+        if (signupForm) signupForm.style.display = 'none';
+    } else {
+        // User is signed out
+        loginStatusElement.innerHTML = ''; // Clear status
+        // Show login/signup forms
+        if (loginForm) loginForm.style.display = 'flex';
+        if (signupForm) signupForm.style.display = 'flex';
+    }
+};
+
+// Handle login form submission
+if (loginForm) {
+    loginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = loginForm['login-email'].value;
+        const password = loginForm['login-password'].value;
+
+        try {
+            await firebase.auth().signInWithEmailAndPassword(email, password);
+            showToast('Logged in successfully!', 'success');
+            loginForm.reset();
+        } catch (error) {
+            showToast(`Login failed: ${error.message}`, 'error');
+        }
+    });
+}
+
+// Handle signup form submission
+if (signupForm) {
+    signupForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = signupForm['signup-name'].value;
+        const username = signupForm['signup-username'].value;
+        const email = signupForm['signup-email'].value;
+        const password = signupForm['signup-password'].value;
+
+        try {
+            const userCredential = await firebase.auth().createUserWithEmailAndPassword(email, password);
+            const user = userCredential.user;
+
+            // Create a user document in Firestore
+            await db.collection('users').doc(user.uid).set({
+                name: name,
+                username: username,
+                email: email // Store email for potential future use, but don't make it public by default
+            });
+
+            showToast('Account created and logged in!', 'success');
+            signupForm.reset();
+        } catch (error) {
+            showToast(`Signup failed: ${error.message}`, 'error');
+        }
+    });
+}
+
+// Handle logout
+const handleLogout = async () => {
+    try {
+        await firebase.auth().signOut();
+        showToast('Logged out successfully!', 'info');
+    } catch (error) {
+        showToast(`Logout failed: ${error.message}`, 'error');
+    }
 };
 
 // --- Page Render Functions ---

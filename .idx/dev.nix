@@ -6,9 +6,9 @@
   # Use https://search.nixos.org/packages to find packages
   packages = [
     # pkgs.go
-    # pkgs.python311
-    # pkgs.python311Packages.pip
-    # pkgs.nodejs_20
+    pkgs.python3
+    pkgs.python311Packages.pip
+    pkgs.nodejs
     # pkgs.nodePackages.nodemon
   ];
   # Sets environment variables in the workspace
@@ -17,21 +17,25 @@
     # Search for the extensions you want on https://open-vsx.org/ and use "publisher.id"
     extensions = [
       # "vscodevim.vim"
+      "abusaidm.html-snippets"
+      "html-validate.vscode-html-validate"
+      "HTMLHint.vscode-htmlhint"
+      "ms-vscode.js-debug"
     ];
     # Enable previews
     previews = {
       enable = true;
       previews = {
-        # web = {
-        #   # Example: run "npm run dev" with PORT set to IDX's defined port for previews,
-        #   # and show it in IDX's web preview panel
-        #   command = ["npm" "run" "dev"];
-        #   manager = "web";
-        #   env = {
-        #     # Environment variables to set for your server
-        #     PORT = "$PORT";
-        #   };
-        # };
+        web = {
+          # Example: run "npm run dev" with PORT set to IDX's defined port for previews,
+          # and show it in IDX's web preview panel
+          command = ["python3" "-m" "http.server" "$PORT"];
+          manager = "web";
+          env = {
+            # Environment variables to set for your server
+            PORT = "$PORT";
+          };
+        };
       };
     };
     # Workspace lifecycle hooks
@@ -47,6 +51,7 @@
       onStart = {
         # Example: start a background task to watch and re-build backend code
         # watch-backend = "npm run watch-backend";
+        tailwind-build = "npx tailwindcss -i ./src/input.css -o ./dist/output.css";
       };
     };
   };
